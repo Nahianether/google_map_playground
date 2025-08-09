@@ -1,0 +1,370 @@
+Google Maps Flutter Setup Guide - Complete Step-by-Step Process
+================================================================
+
+PREREQUISITES
+=============
+- Flutter SDK installed (3.8.1 or higher)
+- Android Studio or Xcode for mobile development
+- Google Cloud Platform account
+- Valid credit card for Google Cloud billing setup
+
+STEP 1: GOOGLE CLOUD CONSOLE SETUP
+===================================
+
+1.1 Create Google Cloud Project
+-------------------------------
+- Go to https://console.cloud.google.com/
+- Click "Select a project" → "New Project"
+- Enter project name: "google-map-playground"
+- Select organization (if applicable)
+- Click "Create"
+- Wait for project creation confirmation
+
+1.2 Enable Billing
+-------------------
+- Go to Billing in the left sidebar
+- Link a billing account to your project
+- Note: Some APIs require billing even for free tier usage
+
+1.3 Enable Required Google Maps APIs
+------------------------------------
+Navigate to "APIs & Services" → "Library" and enable these APIs one by one:
+
+CORE MAPS APIs (Essential):
+- Maps SDK for Android
+- Maps SDK for iOS
+
+FEATURE APIs (Based on your app needs):
+- Places API (for place search and autocomplete)
+- Directions API (for route calculation)
+- Distance Matrix API (for travel time/distance calculations)
+- Geocoding API (for address ↔ coordinates conversion)
+- Roads API (for snapping GPS points to roads)
+- Elevation API (for altitude data)
+- Time Zone API (for timezone information)
+
+For each API:
+- Search for the API name
+- Click on it
+- Click "Enable"
+- Wait for confirmation
+
+1.4 Create API Credentials
+--------------------------
+- Go to "APIs & Services" → "Credentials"
+- Click "Create Credentials" → "API Key"
+- Copy the generated API key
+- Click "Restrict Key" (recommended for security)
+
+1.5 Secure Your API Key (Optional but Recommended)
+--------------------------------------------------
+- In API Key settings, choose "Application restrictions":
+  * For Android: Add SHA-1 fingerprint
+  * For iOS: Add bundle identifier
+  * For Web: Add website URLs
+- Under "API restrictions", select "Restrict key"
+- Choose only the APIs your app will use
+
+STEP 2: FLUTTER PROJECT SETUP
+==============================
+
+2.1 Clone/Setup Flutter Project
+-------------------------------
+If starting fresh:
+```
+flutter create google_map_playground
+cd google_map_playground
+```
+
+If using existing project:
+```
+cd /path/to/google_map_playground
+```
+
+2.2 Add Dependencies to pubspec.yaml
+------------------------------------
+Add these dependencies to pubspec.yaml:
+
+dependencies:
+  google_maps_flutter: ^2.2.5
+  geolocator: ^10.1.0
+  geocoding: ^3.0.0
+  permission_handler: ^11.3.0
+  http: ^1.2.0
+  google_places_flutter: ^2.0.7
+  flutter_polyline_points: ^2.0.0
+  dio: ^5.4.0
+  flutter_typeahead: ^5.2.0
+  flutter_riverpod: ^2.4.9
+  riverpod_annotation: ^2.3.3
+  flutter_dotenv: ^5.1.0
+
+dev_dependencies:
+  build_runner: ^2.4.7
+  riverpod_generator: ^2.3.9
+
+flutter:
+  assets:
+    - .env
+
+2.3 Install Dependencies
+------------------------
+```
+flutter pub get
+```
+
+STEP 3: ENVIRONMENT CONFIGURATION
+==================================
+
+3.1 Create Environment Files
+-----------------------------
+Create .env.example file:
+```
+# Google Maps API Key
+# Get your API key from: https://console.cloud.google.com/apis/credentials
+GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
+```
+
+Create .env file:
+```
+GOOGLE_MAPS_API_KEY=paste_your_actual_api_key_here
+```
+
+3.2 Update .gitignore
+--------------------
+Ensure your .gitignore includes:
+```
+.env
+```
+(The .env.example should be committed, but .env should never be committed)
+
+STEP 4: ANDROID CONFIGURATION
+==============================
+
+4.1 Update android/app/build.gradle
+-----------------------------------
+Ensure these are present in android/app/build.gradle:
+
+```gradle
+android {
+    compileSdkVersion 34
+    
+    defaultConfig {
+        minSdkVersion 21
+        targetSdkVersion 34
+    }
+}
+```
+
+4.2 Update AndroidManifest.xml
+------------------------------
+File: android/app/src/main/AndroidManifest.xml
+
+Add inside <application> tag:
+```xml
+<meta-data
+    android:name="com.google.android.geo.API_KEY"
+    android:value="${GOOGLE_MAPS_API_KEY}" />
+```
+
+Add permissions before <application> tag:
+```xml
+<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+<uses-permission android:name="android.permission.INTERNET" />
+```
+
+4.3 Get SHA-1 Fingerprint (for API Key restriction)
+----------------------------------------------------
+For debug builds:
+```
+cd android
+./gradlew signingReport
+```
+Copy the SHA1 from debug variant and add to Google Cloud Console under API key restrictions.
+
+STEP 5: IOS CONFIGURATION
+==========================
+
+5.1 Update ios/Runner/Info.plist
+---------------------------------
+Add this inside <dict> tag:
+```xml
+<key>GoogleMapsAPIKey</key>
+<string>$(GOOGLE_MAPS_API_KEY)</string>
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>This app needs location access to show your position on the map.</string>
+<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+<string>This app needs location access to show your position on the map.</string>
+```
+
+5.2 Update ios/Runner.xcworkspace (if needed)
+---------------------------------------------
+Open ios/Runner.xcworkspace in Xcode
+- Add GoogleMaps framework if not already present
+- Ensure deployment target is iOS 11.0 or higher
+
+5.3 Install iOS Dependencies
+-----------------------------
+```
+cd ios
+pod install
+```
+
+STEP 6: FLUTTER APP IMPLEMENTATION
+===================================
+
+6.1 Load Environment Variables
+------------------------------
+In lib/main.dart:
+```dart
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
+Future<void> main() async {
+  await dotenv.load(fileName: ".env");
+  runApp(MyApp());
+}
+```
+
+6.2 Basic Google Maps Implementation
+-----------------------------------
+Create lib/services/google_maps_service.dart:
+```dart
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
+class GoogleMapsService {
+  static String get apiKey => dotenv.env['GOOGLE_MAPS_API_KEY'] ?? '';
+}
+```
+
+6.3 Permission Handling
+-----------------------
+Create lib/services/location_service.dart with proper permission handling using geolocator and permission_handler packages.
+
+STEP 7: BUILD CONFIGURATION
+============================
+
+7.1 Create Build Scripts
+------------------------
+Create ios/Scripts/load_env.sh:
+```bash
+#!/bin/bash
+source .env
+export GOOGLE_MAPS_API_KEY
+```
+
+Create ios/Scripts/setup_env.sh:
+```bash
+#!/bin/bash
+if [ -f .env ]; then
+    export $(cat .env | grep -v ^# | xargs)
+fi
+```
+
+7.2 Configure Build Settings
+----------------------------
+Ensure your build system can access environment variables during compilation.
+
+STEP 8: TESTING AND VERIFICATION
+=================================
+
+8.1 Run Flutter Doctor
+----------------------
+```
+flutter doctor
+```
+Resolve any issues found.
+
+8.2 Test on Emulator/Simulator
+------------------------------
+```
+flutter run
+```
+
+8.3 Test on Physical Device
+---------------------------
+```
+flutter run -d <device-id>
+```
+
+8.4 Verify API Usage in Google Cloud Console
+--------------------------------------------
+- Go to Google Cloud Console → APIs & Services → Dashboard
+- Check API usage metrics to confirm your app is making successful API calls
+
+STEP 9: TROUBLESHOOTING COMMON ISSUES
+======================================
+
+9.1 API Key Issues
+------------------
+- Error "API key not found": Check .env file exists and is properly loaded
+- Error "API key restricted": Check API key restrictions in Google Cloud Console
+- Error "API not enabled": Enable required APIs in Google Cloud Console
+
+9.2 Permission Issues
+--------------------
+- Location permission denied: Check permission handling in your Flutter code
+- Android permissions: Ensure permissions are in AndroidManifest.xml
+- iOS permissions: Ensure usage descriptions are in Info.plist
+
+9.3 Build Issues
+----------------
+- Android build fails: Check Gradle versions and Android SDK versions
+- iOS build fails: Run "pod install" in ios directory, check Xcode project settings
+- Environment variables not loading: Check .env file format and loading in main.dart
+
+9.4 Runtime Issues
+------------------
+- Map not loading: Check API key, internet connection, and enabled APIs
+- Location not working: Check permissions and GPS settings on device
+- Places/Directions not working: Ensure respective APIs are enabled
+
+STEP 10: DEPLOYMENT CONSIDERATIONS
+===================================
+
+10.1 Production API Key Setup
+-----------------------------
+- Create separate API keys for development, staging, and production
+- Set appropriate restrictions for each environment
+- Monitor API usage and set quotas
+
+10.2 Security Best Practices
+----------------------------
+- Never commit .env file to version control
+- Use different API keys for different environments
+- Set up proper API key restrictions
+- Monitor API usage regularly
+
+10.3 App Store Considerations
+-----------------------------
+- iOS: Ensure location permissions are properly described
+- Android: Ensure all required permissions are declared
+- Both: Test thoroughly on different devices and OS versions
+
+VERIFICATION CHECKLIST
+======================
+□ Google Cloud project created and billing enabled
+□ All required APIs enabled in Google Cloud Console
+□ API key created and properly restricted
+□ Flutter dependencies added and installed
+□ Environment files created (.env and .env.example)
+□ Android configuration completed (AndroidManifest.xml, build.gradle)
+□ iOS configuration completed (Info.plist, pod install)
+□ Build scripts created and configured
+□ App runs successfully on emulator/simulator
+□ App runs successfully on physical device
+□ Location permissions work correctly
+□ Maps load and display properly
+□ API calls work (places, directions, etc.)
+□ API usage appears in Google Cloud Console dashboard
+
+SUCCESS INDICATORS
+==================
+- Flutter app builds without errors
+- Google Maps displays correctly
+- Location services work
+- Search and directions functionality work
+- No API key errors in logs
+- API usage metrics show in Google Cloud Console
+
+This setup process should result in a fully functional Google Maps Flutter application with all necessary APIs and permissions properly configured.
